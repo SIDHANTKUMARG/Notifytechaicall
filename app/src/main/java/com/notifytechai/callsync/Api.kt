@@ -17,6 +17,12 @@ object Api {
         val request = Request.Builder().url(base.trimEnd('/') + path)
             .post(body.toString().toRequestBody("application/json".toMediaType()))
             .apply { if (token.isNotEmpty()) header("Authorization", "Bearer $token") }.build()
+        return execute(request)
+    }
+    fun get(base: String, path: String, token: String): JSONObject {
+        return execute(Request.Builder().url(base.trimEnd('/') + path).header("Authorization", "Bearer $token").build())
+    }
+    private fun execute(request: Request): JSONObject {
         client.newCall(request).execute().use { response ->
             val text = response.body?.string().orEmpty()
             if (!response.isSuccessful) {

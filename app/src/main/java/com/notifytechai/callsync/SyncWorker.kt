@@ -35,22 +35,39 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         stateLock.withLock {
             val s = Settings(applicationContext)
-            if (!s.active) return@withLock Result.success()
+            s.upgradePrivacy(applicationContext)
+            if (!s.enrolled || (!s.active && !s.policyPending)) return@withLock Result.success()
             if (ContextCompat.checkSelfPermission(applicationContext, Manifest.permission.READ_CALL_LOG) != PackageManager.PERMISSION_GRANTED) {
                 s.status("Call log permission is missing. Open the app to grant it.")
                 return@withLock Result.failure()
             }
             try {
                 val token = s.token
+                Sharing.applyPending(applicationContext, s)
+                if (!s.active) { s.status("Sharing paused. No new calls collected."); return@withLock Result.success() }
+                if (!SimAccounts.verified(applicationContext, s)) {
+                    Sharing.configure(applicationContext, s, emptyList(), "", false)
+                    Sharing.applyPending(applicationContext, s)
+                    s.status("SIM inventory changed or cannot be verified. Select your work SIMs again; no calls are collected.")
+                    return@withLock Result.success()
+                }
                 CallQueue(applicationContext).use { queue ->
                     queue.capture(applicationContext, s)
+                    s.prefs.edit().putLong("pending_uploads", queue.count()).apply()
                     // Bound each run. Remaining rows are durable and retried in a new job.
                     repeat(10) {
                         if (isStopped || !s.active || s.token != token) return@withLock Result.success()
+                        if (!SimAccounts.verified(applicationContext, s)) {
+                            Sharing.configure(applicationContext, s, emptyList(), "", false)
+                            s.status("SIM inventory changed. Sharing stopped and queue cleared; select SIMs again.")
+                            enqueue(applicationContext)
+                            return@withLock Result.success()
+                        }
                         val (ids, calls) = queue.batch()
-                        val response = Api.post(s.url, "/api/device/calls", JSONObject().put("calls", calls), token)
+                        val response = Api.post(s.url, "/api/device/calls", JSONObject().put("calls", calls).put("client_version", "0.3.0").put("policy_revision", s.prefs.getInt("policy_revision", 0)), token)
                         check(response.optBoolean("success") && response.optInt("accepted", -1) == ids.size) { "Server did not acknowledge the complete batch" }
                         queue.acknowledge(ids)
+                        s.prefs.edit().putLong("pending_uploads", queue.count()).apply()
                         s.prefs.edit().putLong("last_sync", System.currentTimeMillis()).apply()
                         if (queue.count() == 0L) {
                             s.status("Up to date. No pending uploads.")

@@ -1,3 +1,5 @@
+> For 0.3, also follow the selected-SIM and target tests in [UPDATE_0_3.md](UPDATE_0_3.md). No unselected/personal-call sharing is intended by the new client.
+
 # Employee-device pilot checklist
 
 Use the same **signed release APK** and trusted installation method planned for employees. The supplied debug APK is useful for development, not a substitute for release testing. This checklist has not been executed on real hardware in the workspace.

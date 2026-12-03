@@ -55,3 +55,21 @@ def init_db():
             id INTEGER PRIMARY KEY, at TEXT NOT NULL, action TEXT NOT NULL, detail TEXT NOT NULL
         );
         ''')
+        # Additive, idempotent v0.3 migration: existing employees, devices, and calls are retained.
+        columns={r['name'] for r in db.execute('PRAGMA table_info(calls)')}
+        for name,definition in [('sim_component',"TEXT NOT NULL DEFAULT ''"),('privacy_version',"TEXT NOT NULL DEFAULT 'legacy'")]:
+            if name not in columns: db.execute(f'ALTER TABLE calls ADD COLUMN {name} {definition}')
+        db.executescript('''
+        CREATE TABLE IF NOT EXISTS device_privacy (
+            device_id TEXT PRIMARY KEY REFERENCES devices(id), revision INTEGER NOT NULL,
+            request_id TEXT NOT NULL, request_hash TEXT NOT NULL, accounts TEXT NOT NULL,
+            enabled INTEGER NOT NULL, enabled_from TEXT NOT NULL, updated_at TEXT NOT NULL,
+            consent_version TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS daily_targets (
+            employee_id INTEGER NOT NULL REFERENCES employees(id), date TEXT NOT NULL,
+            outgoing INTEGER NOT NULL, unique_numbers INTEGER NOT NULL, talk_seconds INTEGER NOT NULL,
+            day_off INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL,
+            PRIMARY KEY(employee_id,date)
+        );
+        ''')

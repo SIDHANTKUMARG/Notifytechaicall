@@ -45,11 +45,27 @@ def main():
         with page.expect_download() as download:
             page.locator('#reports-view .export-btn').click()
         wb=load_workbook(io.BytesIO(Path(download.value.path()).read_bytes()))
-        assert wb.sheetnames==['Overview','Daily','Employees','Call records']
+        assert wb.sheetnames==['Overview','Daily','Employees','Call records','Daily targets']
         print('Excel download verified:',wb['Call records'].max_row-1,'records')
+        page.locator('[data-view="employees"]').click()
+        page.locator('[data-target]').first.wait_for()
+        page.locator('[data-target]').first.click()
+        page.locator('#target-dialog').wait_for(state='visible')
+        page.locator('#target-form input[name="outgoing"]').fill('80')
+        page.locator('#target-form input[name="unique_numbers"]').fill('40')
+        page.locator('#target-form input[name="talk_minutes"]').fill('45')
+        page.locator('#target-form .primary').click()
+        page.locator('#target-dialog').wait_for(state='hidden')
+        page.locator('[data-view="targets"]').click()
+        page.locator('#target-table tbody tr').first.wait_for()
+        page.locator('[data-period="today"]').click()
+        page.wait_for_timeout(300)
+        assert 'Goals assigned' in page.locator('#target-table').inner_text()
+        page.screenshot(path='docs/screenshots/targets-v03.png',full_page=True)
         page.locator('[data-view="devices"]').click()
         page.locator('#device-table tbody tr').first.wait_for()
         assert page.locator('#device-table tbody tr').count()>=8
+        page.locator('#sharing-table tbody tr').first.wait_for()
         page.locator('[data-view="settings"]').click()
         assert page.locator('.settings-panel').is_visible()
         page.locator('[data-view="overview"]').click()
@@ -64,7 +80,7 @@ def main():
         page.locator('#logout').click()
         page.locator('#login').wait_for(state='visible')
         assert not errors,errors
-        print('Browser smoke passed: login, presets, employee filter, call type/search, demo enrollment block, Excel, devices, settings, mobile layout, logout. No JavaScript errors.')
+        print('Browser smoke passed: login, presets, employee filter, call type/search, demo enrollment block, Excel, target assignment/progress, device sharing status, settings, mobile layout, logout. No JavaScript errors.')
         browser.close()
 
 if __name__=='__main__': main()

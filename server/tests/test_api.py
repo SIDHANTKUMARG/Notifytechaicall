@@ -35,13 +35,18 @@ def enroll(c,eid):
     assert r.status_code==200,r.text
     # Pin consent to a past date to test known IST date boundaries, without relying on clock timing.
     with db.connect() as conn: conn.execute("UPDATE devices SET consent_at='2026-11-01T00:00:00.000Z' WHERE id=?",(r.json()['device_id'],))
-    return r.json(),code
+    d=r.json()
+    p=c.post('/api/device/privacy',json={'request_id':'test-policy-00000001','consent_version':'1.1','enabled':True,'accounts':[{'id':'work','component':'com.android.phone/com.android.services.telephony.TelephonyConnectionService','label':'Work SIM'}]},headers={'Authorization':'Bearer '+d['token']})
+    assert p.status_code==200,p.text
+    d['policy_revision']=p.json()['revision']
+    with db.connect() as conn: conn.execute("UPDATE device_privacy SET enabled_from='2026-11-01T00:00:00.000Z' WHERE device_id=?",(d['device_id'],))
+    return d,code
 
 def upload(c,d,calls):
-    return c.post('/api/device/calls',json={'calls':calls},headers={'Authorization':'Bearer '+d['token']})
+    return c.post('/api/device/calls',json={'calls':calls,'client_version':'0.3.0','policy_revision':d['policy_revision']},headers={'Authorization':'Bearer '+d['token']})
 
 def call(i='1',**kwargs):
-    return {'external_id':i,'number':'+919876543210','duration':120,'type':'OUTGOING','started_at':'2026-11-10T05:00:00Z',**kwargs}
+    return {'external_id':i,'number':'+919876543210','duration':120,'type':'OUTGOING','started_at':'2026-11-10T05:00:00Z','sim_account':'work','sim_component':'com.android.phone/com.android.services.telephony.TelephonyConnectionService',**kwargs}
 
 def report(c,**kwargs):
     return c.get('/api/admin/analytics',params={'start':'2026-11-10','end':'2026-11-10',**kwargs}).json()
@@ -144,7 +149,7 @@ def test_excel_four_sheets_and_formula_safety(client):
     r=client.get('/api/admin/export.xlsx?start=2026-11-10&end=2026-11-10')
     assert r.status_code==200
     wb=load_workbook(io.BytesIO(r.content))
-    assert wb.sheetnames==['Overview','Daily','Employees','Call records']
+    assert wb.sheetnames==['Overview','Daily','Employees','Call records','Daily targets']
     assert wb['Employees']['A2'].value.startswith("'=")
     assert wb['Call records']['D2'].value.startswith("'+91")
     assert wb['Call records']['D2'].data_type=='s'

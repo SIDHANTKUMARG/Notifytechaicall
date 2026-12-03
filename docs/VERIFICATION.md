@@ -1,3 +1,5 @@
+> **0.3 update:** This document records the original 0.2 baseline. Current results and limitations are in [UPDATE_0_3.md](UPDATE_0_3.md).
+
 # Verification results — 3 December 2026
 
 ## Actually executed in the workspace

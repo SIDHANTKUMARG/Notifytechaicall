@@ -1,10 +1,24 @@
-# NotifyTechAI CallSync
+# NotifyTechAI CallSync 0.3.0
 
 A company-owned **Android SIM-call analytics pilot** with a private employee APK, authenticated backend, company admin dashboard, and Excel reports.
 
 **Status:** implemented and build-tested pilot, not a production-certified service. Single-company deployment; not a multi-tenant SaaS. Real-phone capture and OEM reliability have not been validated in this workspace.
 
 ![Dashboard using synthetic sample data](docs/screenshots/dashboard.png)
+
+## New in 0.3.0 — SIM privacy + employee targets
+
+See [the upgrade and rollback guide](docs/UPDATE_0_3.md) **before updating an existing installation**. Back up the live database and pause old apps first. The new server blocks unrestricted 0.2 uploads (HTTP 426). Existing uploaded history is preserved, not retroactively made SIM-private.
+
+- Employees explicitly select work SIM phone accounts; there is no default/all-SIM selection.
+- Device-side provider query + exact composite account-ID/component checks exclude unselected/unknown calls before the outbox. Only selected account settings reach the server.
+- Per-device versioned policy and sharing-start boundary are server-acknowledged before new collection. Policy changes clear pending local records; in-flight requests may finish.
+- Observable SIM/account-inventory changes stop collection and require confirmation. OEMs may expose ambiguous/unsupported identities: fail closed, do not guess. Identical reused identifiers cannot universally prove a physical SIM swap.
+- Employee **My Performance** uses bearer-scoped server reports: today, yesterday, seven days, custom date range, counts/talk time, and day-wise target progress. No other employee's report is accessible through this API.
+- Admin **Targets & progress**, employee **Set targets**, and sharing-configuration status. Assign daily outgoing/unique/talk-time goals over an inclusive date range; mark leave/day off. Zero means no goal for that metric. Past target dates are locked; today's goals may be edited and saved actions are audited.
+- Excel now includes a fifth **Daily targets** sheet. It respects date/employee filters but intentionally ignores call-type/search filters; this is stated in the workbook.
+
+These are build/API-tested pilot features, **not physically dual-SIM-verified**. Test work and personal SIM calls before employee rollout. Number normalization, captured metadata, and Android reliability limits below still apply.
 
 ## Included
 
@@ -18,7 +32,7 @@ A company-owned **Android SIM-call analytics pilot** with a private employee APK
 - Pause/resume and disconnect on the employee phone; admin device revocation.
 - Dashboard: totals, distinct normalized numbers, connected calls, total talk time, average talk time, and connection rate.
 - Employee/date-range filtering, daily charts, searchable/paginated call records.
-- Excel export with **Overview, Daily, Employees, and Call records** worksheets.
+- Excel export with **Overview, Daily, Employees, Call records, and Daily targets** worksheets.
 - API tests, browser smoke test, Android build/lint CI, Docker/Caddy deployment configuration.
 
 ## Try the synthetic dashboard locally
@@ -76,7 +90,7 @@ Defaults normalize Indian 10-digit numbers and `0`/`+91` variants together. This
 Requirements: JDK 17, Android SDK platform 35, SDK licenses, and internet access to Gradle/Maven.
 
 ```bash
-./gradlew :app:assembleDebug :app:lintDebug
+./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
 # app/build/outputs/apk/debug/app-debug.apk
 ```
 
@@ -93,7 +107,7 @@ For memory-constrained build machines:
 ## Tests
 
 ```bash
-python -m pytest server/tests/test_api.py -q
+python -m pytest server/tests -q
 # Optional: running demo required; install browser + OS dependencies first.
 pip install playwright
 playwright install --with-deps chromium
@@ -117,10 +131,10 @@ Dashboard assets are served by the backend, with no third-party scripts, fonts, 
 
 ## Privacy and operating limits
 
-- While enabled, the app shares **all SIM call metadata** after enrollment/resume, including personal calls on that phone. It cannot automatically identify "company-only" conversations. Prefer company/work phones.
+- Version 0.3 shares only exact, selected work-SIM accounts after a server-acknowledged selection/resume. Android permission is still whole-call-log access. Personal calls made on a selected work SIM are also shared. Existing pre-0.3 history may include all SIMs; the upgrade does not delete it. Prefer company/work phones.
 - No call audio, contact-book access, SMS, location, WhatsApp calls, or iPhone support.
 - It is not hidden tracking software. Employees can pause/disconnect. Pausing discards pending local records and excludes the paused interval. In-flight uploads may finish. Previously uploaded records remain until company retention/deletion actions.
-- No pre-consent history import. Calls starting before enrollment/resume are excluded, even if they end later.
+- No pre-consent history import. Calls starting before enrollment/resume or the acknowledged current SIM policy are excluded, even if they end later. Calls during configuration/network-ack delays are not backfilled.
 - Android may delay/deny jobs. Periodic work has a 15-minute minimum, not a strict schedule. Force-stop, battery restrictions, denied/restricted permissions, late/deleted logs, device clock errors, and OEM behavior can cause gaps. There is no guarantee of complete capture.
 - Private APK installation does **not** bypass Android's restricted call-log permission controls. Validate your distribution/installer and phones; managed deployment may be necessary on some devices. No Play Store eligibility claim is made.
 - See deployment docs for HTTPS, backups, operator deletion, database access, and retention requirements. A checkbox is not a substitute for appropriate employee notices, lawful processing, access controls, and company policy.
@@ -131,7 +145,8 @@ Dashboard assets are served by the backend, with no third-party scripts, fonts, 
 app/                    Android employee app
 server/app.py           Admin + device APIs, auth, export
 server/analytics.py     SQL analytics and IST reporting boundaries
-server/db.py            SQLite schema
+server/db.py            Additive SQLite schema migration
+server/features.py      SIM policies, employee reports, daily targets
 server/static/          Responsive admin dashboard (HTML/CSS/JS)
 server/tests/           API and optional browser tests
 server/manage.py        Operator backup, retention purge, admin password reset

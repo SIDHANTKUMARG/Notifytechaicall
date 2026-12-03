@@ -73,7 +73,7 @@ async def lifespan(app):
         seed()
     yield
 
-app=FastAPI(title='NotifyTechAI CallSync API',version='0.2.0',lifespan=lifespan)
+app=FastAPI(title='NotifyTechAI CallSync API',version='0.3.0',lifespan=lifespan)
 
 @app.middleware('http')
 async def security(request: Request, call_next):
@@ -101,7 +101,7 @@ class Login(BaseModel):
 def config(): return dict(demo=DEMO,company='NotifyTechAI',timezone='Asia/Kolkata',demo_email='demo@notifytech.ai' if DEMO else None,demo_password='DemoPreview!2026' if DEMO else None)
 
 @app.get('/api/health')
-def health(): return {'status':'ok','version':'0.2.0'}
+def health(): return {'status':'ok','version':'0.3.0'}
 
 @app.post('/api/admin/login')
 def login(body: Login, request: Request, response: Response):
@@ -197,7 +197,7 @@ def revoke(device_id: str,user=Depends(admin)):
 class Enroll(BaseModel):
     code: str = Field(min_length=20,max_length=100)
     label: str = Field(min_length=1,max_length=100)
-    consent_version: Literal['1.0']
+    consent_version: Literal['1.0','1.1']
     consent: Literal[True]
 
 @app.post('/api/device/enroll')
@@ -222,6 +222,7 @@ class Call(BaseModel):
     duration: int = Field(ge=0,le=604800)
     started_at: datetime
     sim_account: str = Field(default='',max_length=128)
+    sim_component: str = Field(default='',max_length=256)
     @field_validator('type')
     @classmethod
     def call_type(cls,v):
@@ -234,7 +235,10 @@ class Call(BaseModel):
         if v>datetime.now(timezone.utc)+timedelta(minutes=5): raise ValueError('Call timestamp is in the future; check phone clock')
         return v
 
-class Batch(BaseModel): calls: list[Call] = Field(max_length=500)
+class Batch(BaseModel):
+    calls: list[Call] = Field(max_length=500)
+    client_version: str = Field(default='',max_length=20)
+    policy_revision: int|None = None
 
 @app.post('/api/device/calls')
 def ingest(body: Batch,d=Depends(device)):
@@ -244,11 +248,13 @@ def ingest(body: Batch,d=Depends(device)):
         db.execute('BEGIN IMMEDIATE')
         # Recheck revocation after acquiring the write lock.
         if not db.execute('SELECT d.id FROM devices d JOIN employees e ON e.id=d.employee_id WHERE d.id=? AND d.active=1 AND e.active=1',(d['id'],)).fetchone(): raise HTTPException(401,'Access revoked')
+        from .features import validate_batch_policy
+        validate_batch_policy(db,d['id'],body)
         for c in body.calls:
             at=iso(c.started_at)
             if at<d['consent_at']: raise HTTPException(422,'Calls before enrollment/consent are not accepted')
-            inserted+=db.execute('''INSERT OR IGNORE INTO calls(device_id,employee_id,external_id,number,normalized_number,type,duration,started_at,sim_account,received_at)
-                VALUES(?,?,?,?,?,?,?,?,?,?)''',(d['id'],d['employee_id'],c.external_id,c.number,normalize_number(c.number),c.type,c.duration,at,c.sim_account,now())).rowcount
+            inserted+=db.execute('''INSERT OR IGNORE INTO calls(device_id,employee_id,external_id,number,normalized_number,type,duration,started_at,sim_account,received_at,sim_component,privacy_version)
+                VALUES(?,?,?,?,?,?,?,?,?,?,?,?)''',(d['id'],d['employee_id'],c.external_id,c.number,normalize_number(c.number),c.type,c.duration,at,c.sim_account,now(),c.sim_component,'1.1')).rowcount
         db.execute('UPDATE devices SET last_sync=? WHERE id=?',(now(),d['id']))
     return {'success':True,'accepted':len(body.calls),'inserted':inserted,'duplicates':len(body.calls)-inserted}
 
@@ -287,6 +293,8 @@ def export(start: str|None=None,end: str|None=None,employee_id: int|None=None,ca
             raise HTTPException(422,'This export exceeds 50,000 calls. Choose a shorter date range or a single employee.')
         report=build_report(db,start,end,employee_id,call_type,search)
         _,_,rows=query_rows(db,start,end,employee_id,call_type,search)
+        from .features import target_report
+        target_rows=target_report(db,start,end,employee_id)['rows']
         audit(db,'report.exported',f"{report['start']}:{report['end']}:{len(rows)}")
     wb=Workbook(); wb.remove(wb.active)
     def sheet(title,headers,data):
@@ -304,8 +312,14 @@ def export(start: str|None=None,end: str|None=None,employee_id: int|None=None,ca
     sheet('Employees',['Employee','Team']+keys,[[r['name'],r['team']]+[r[k] for k in keys] for r in report['employees']])
     sheet('Call records',['Call time (IST)','Employee','Team','Number','Normalized number','Type','Duration seconds','SIM account','Device ID','External call ID'],
           [[datetime.fromisoformat(r['started_at'].replace('Z','+00:00')).astimezone(TZ).strftime('%Y-%m-%d %H:%M:%S'),r['employee_name'],r['team'],r['number'],r['normalized_number'],r['type'],r['duration'],r['sim_account'],r['device_id'],r['external_id']] for r in rows])
+    sheet('Daily targets',['Date (IST)','Employee','Day off','Outgoing target','Outgoing actual','Outgoing remaining','Unique target','Unique actual','Unique remaining','Talk target seconds','Talk actual seconds','Talk remaining seconds'],
+          [[r['date'],r['name'],r['day_off']]+[r['progress'][k][f] for k in ['outgoing','unique_numbers','talk_seconds'] for f in ['target','actual','remaining']] for r in target_rows])
+    wb['Overview'].append(['Targets sheet scope','Date and employee filters only; call-type/search filters do not change target actuals. Pre-update call history is retained.'])
     out=io.BytesIO(); wb.save(out); out.seek(0)
     return StreamingResponse(out,media_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',headers={'Content-Disposition':f'attachment; filename="CallSync_{report["start"]}_{report["end"]}.xlsx"'})
+
+from .features import register
+register(app,admin,device,audit,lambda: DEMO)
 
 @app.get('/')
 def index(): return FileResponse(BASE/'static'/'index.html')

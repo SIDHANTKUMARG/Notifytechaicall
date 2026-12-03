@@ -14,7 +14,16 @@ import javax.crypto.spec.GCMParameterSpec
 class Settings(context: Context) {
     val prefs = context.getSharedPreferences("company_sync", Context.MODE_PRIVATE)
     val enrolled get() = prefs.contains("token")
-    val active get() = prefs.getBoolean("active", false) && enrolled
+    val active get() = prefs.getBoolean("active", false) && enrolled && prefs.getBoolean("privacy_v3", false) && !policyPending
+    val policyPending get() = prefs.getBoolean("policy_pending", false)
+    val selectedAccounts get() = SimKey.decode(prefs.getString("selected_accounts", "[]")!!)
+    fun upgradePrivacy(context: Context) {
+        if (!prefs.getBoolean("privacy_v3", false)) {
+            prefs.edit().putBoolean("active", false).putBoolean("privacy_v3", true).putString("selected_accounts", "[]").putLong("pending_uploads", 0).remove("performance").commit()
+            CallQueue(context).use { it.clear() }
+            status("Select work SIMs and accept the updated disclosure before sharing. Old pending uploads have been discarded for privacy.")
+        }
+    }
     val url get() = prefs.getString("url", "")!!
     val employee get() = prefs.getString("employee", "")!!
     val since get() = prefs.getLong("since", Long.MAX_VALUE)
@@ -38,7 +47,8 @@ class Settings(context: Context) {
         val bytes = cipher.doFinal(token.toByteArray(Charsets.UTF_8))
         val encrypted = Base64.encodeToString(cipher.iv, Base64.NO_WRAP) + ":" + Base64.encodeToString(bytes, Base64.NO_WRAP)
         prefs.edit().putString("url", url).putString("token", encrypted).putString("employee", employee)
-            .putLong("since", since).putLong("scan", since).putBoolean("active", true).commit()
+            .putLong("since", since).putLong("scan", since).putBoolean("active", false).putBoolean("privacy_v3", true)
+            .putString("selected_accounts", "[]").putBoolean("policy_pending", false).putLong("pending_uploads", 0).remove("performance").commit()
     }
     fun status(message: String) { prefs.edit().putString("status", message).apply() }
 }

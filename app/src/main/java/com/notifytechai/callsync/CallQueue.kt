@@ -18,16 +18,28 @@ class CallQueue(context: Context) : SQLiteOpenHelper(context, "call_outbox.db", 
     fun clear() { writableDatabase.delete("outbox", null, null) }
     fun count(): Long = android.database.DatabaseUtils.longForQuery(readableDatabase, "SELECT COUNT(*) FROM outbox WHERE sent=0", null)
     fun capture(context: Context, s: Settings) {
+        check(s.active && SimAccounts.verified(context, s)) { "SIM configuration cannot be verified" }
+        val accounts = s.selectedAccounts
         val from = maxOf(s.since, s.prefs.getLong("scan", s.since) - 48L * 3600_000L)
         val columns = arrayOf(CallLog.Calls._ID, CallLog.Calls.NUMBER, CallLog.Calls.DURATION,
-            CallLog.Calls.TYPE, CallLog.Calls.DATE, CallLog.Calls.PHONE_ACCOUNT_ID)
+            CallLog.Calls.TYPE, CallLog.Calls.DATE, CallLog.Calls.PHONE_ACCOUNT_ID, CallLog.Calls.PHONE_ACCOUNT_COMPONENT_NAME)
+        val selection = accounts.joinToString(" OR ") { "(${CallLog.Calls.PHONE_ACCOUNT_ID}=? AND ${CallLog.Calls.PHONE_ACCOUNT_COMPONENT_NAME} IN (?,?))" }
+        val args = mutableListOf(from.toString())
+        accounts.forEach {
+            args.add(it.id); args.add(it.component)
+            args.add(android.content.ComponentName.unflattenFromString(it.component)!!.flattenToShortString())
+        }
         var latest = from
         val db = writableDatabase
         db.beginTransaction()
         try {
             context.contentResolver.query(CallLog.Calls.CONTENT_URI, columns,
-                "${CallLog.Calls.DATE} >= ?", arrayOf(from.toString()), "${CallLog.Calls.DATE} ASC")?.use { cursor ->
+                "${CallLog.Calls.DATE} >= ? AND ($selection)", args.toTypedArray(), "${CallLog.Calls.DATE} ASC")?.use { cursor ->
                 while (cursor.moveToNext()) {
+                    // Defense in depth after provider filtering: validate exact account + canonical component.
+                    val accountId = cursor.getString(5).orEmpty()
+                    val component = SimAccounts.component(cursor.getString(6).orEmpty()) ?: continue
+                    if (!SharingRules.allows(accountId, component, accounts.map { it.id to it.component }.toSet())) continue
                     val date = cursor.getLong(4)
                     val id = "${cursor.getString(0)}:$date"
                     val type = when (cursor.getInt(3)) {
@@ -43,7 +55,7 @@ class CallQueue(context: Context) : SQLiteOpenHelper(context, "call_outbox.db", 
                     val payload = JSONObject().put("external_id", id)
                         .put("number", cursor.getString(1).orEmpty()).put("duration", cursor.getLong(2))
                         .put("type", type).put("started_at", Instant.ofEpochMilli(date).toString())
-                        .put("sim_account", cursor.getString(5).orEmpty())
+                        .put("sim_account", accountId).put("sim_component", component)
                     db.insertWithOnConflict("outbox", null, ContentValues().apply {
                         put("id", id); put("payload", payload.toString()); put("date", date)
                     }, SQLiteDatabase.CONFLICT_IGNORE)
