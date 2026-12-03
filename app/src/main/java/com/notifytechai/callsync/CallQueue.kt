@@ -1,0 +1,76 @@
+package com.notifytechai.callsync
+
+import android.content.ContentValues
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteOpenHelper
+import android.provider.CallLog
+import org.json.JSONArray
+import org.json.JSONObject
+import java.time.Instant
+
+/** Durable, app-private outbox; never mark sent before the server acknowledges the entire batch. */
+class CallQueue(context: Context) : SQLiteOpenHelper(context, "call_outbox.db", null, 1) {
+    override fun onCreate(db: SQLiteDatabase) {
+        db.execSQL("CREATE TABLE outbox (id TEXT PRIMARY KEY, payload TEXT NOT NULL, sent INTEGER NOT NULL DEFAULT 0, date INTEGER NOT NULL)")
+    }
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+    fun clear() { writableDatabase.delete("outbox", null, null) }
+    fun count(): Long = android.database.DatabaseUtils.longForQuery(readableDatabase, "SELECT COUNT(*) FROM outbox WHERE sent=0", null)
+    fun capture(context: Context, s: Settings) {
+        val from = maxOf(s.since, s.prefs.getLong("scan", s.since) - 48L * 3600_000L)
+        val columns = arrayOf(CallLog.Calls._ID, CallLog.Calls.NUMBER, CallLog.Calls.DURATION,
+            CallLog.Calls.TYPE, CallLog.Calls.DATE, CallLog.Calls.PHONE_ACCOUNT_ID)
+        var latest = from
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            context.contentResolver.query(CallLog.Calls.CONTENT_URI, columns,
+                "${CallLog.Calls.DATE} >= ?", arrayOf(from.toString()), "${CallLog.Calls.DATE} ASC")?.use { cursor ->
+                while (cursor.moveToNext()) {
+                    val date = cursor.getLong(4)
+                    val id = "${cursor.getString(0)}:$date"
+                    val type = when (cursor.getInt(3)) {
+                        CallLog.Calls.INCOMING_TYPE -> "INCOMING"
+                        CallLog.Calls.OUTGOING_TYPE -> "OUTGOING"
+                        CallLog.Calls.MISSED_TYPE -> "MISSED"
+                        CallLog.Calls.REJECTED_TYPE -> "REJECTED"
+                        CallLog.Calls.BLOCKED_TYPE -> "BLOCKED"
+                        CallLog.Calls.VOICEMAIL_TYPE -> "VOICEMAIL"
+                        CallLog.Calls.ANSWERED_EXTERNALLY_TYPE -> "ANSWERED_EXTERNALLY"
+                        else -> "UNKNOWN"
+                    }
+                    val payload = JSONObject().put("external_id", id)
+                        .put("number", cursor.getString(1).orEmpty()).put("duration", cursor.getLong(2))
+                        .put("type", type).put("started_at", Instant.ofEpochMilli(date).toString())
+                        .put("sim_account", cursor.getString(5).orEmpty())
+                    db.insertWithOnConflict("outbox", null, ContentValues().apply {
+                        put("id", id); put("payload", payload.toString()); put("date", date)
+                    }, SQLiteDatabase.CONFLICT_IGNORE)
+                    // If the provider finalizes a not-yet-uploaded entry later, refresh its payload.
+                    db.update("outbox", ContentValues().apply { put("payload", payload.toString()) }, "id=? AND sent=0", arrayOf(id))
+                    latest = maxOf(latest, date)
+                }
+            } ?: throw IllegalStateException("Call log provider unavailable; will retry")
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+        // Crash before this checkpoint only causes a safe duplicate local scan.
+        s.prefs.edit().putLong("scan", latest).commit()
+        db.delete("outbox", "sent=1 AND date<?", arrayOf((System.currentTimeMillis()-30L*86400_000L).toString()))
+    }
+    fun batch(): Pair<List<String>, JSONArray> {
+        val ids = mutableListOf<String>(); val calls = JSONArray()
+        readableDatabase.rawQuery("SELECT id,payload FROM outbox WHERE sent=0 ORDER BY date LIMIT 200", null).use { cursor ->
+            while (cursor.moveToNext()) { ids.add(cursor.getString(0)); calls.put(JSONObject(cursor.getString(1))) }
+        }
+        return ids to calls
+    }
+    fun acknowledge(ids: List<String>) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            for (id in ids) db.execSQL("UPDATE outbox SET sent=1,payload='{}' WHERE id=?", arrayOf(id))
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+    }
+}

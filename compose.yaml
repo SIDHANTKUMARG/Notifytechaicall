@@ -1,0 +1,37 @@
+services:
+  web:
+    build: .
+    restart: unless-stopped
+    environment:
+      CALLSYNC_ADMIN_EMAIL: ${CALLSYNC_ADMIN_EMAIL:?Set CALLSYNC_ADMIN_EMAIL in .env}
+      CALLSYNC_ADMIN_PASSWORD: ${CALLSYNC_ADMIN_PASSWORD:?Set CALLSYNC_ADMIN_PASSWORD in .env}
+      CALLSYNC_DEMO: '0'
+      CALLSYNC_COOKIE_SECURE: '1'
+      CALLSYNC_DB: /data/callsync.sqlite3
+    volumes:
+      - callsync_data:/data
+    ports:
+      - '127.0.0.1:8000:8000'
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '3'
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      CALLSYNC_DOMAIN: ${CALLSYNC_DOMAIN:?Set a public hostname in .env}
+    ports:
+      - '80:80'
+      - '443:443'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+volumes:
+  callsync_data:
+  caddy_data:
+  caddy_config:

@@ -1,0 +1,10 @@
+.git
+.gradle
+.tools
+**/build
+**/__pycache__
+server/data
+.env
+*.apk
+*.zip
+docs/screenshots
