@@ -31,7 +31,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var settings: Settings
     private var openSimChooser = false
     private var busy = false
-    private val permissions = arrayOf(Manifest.permission.READ_CALL_LOG, Manifest.permission.READ_PHONE_STATE)
+    private val permissions = arrayOf(Manifest.permission.READ_CALL_LOG, Manifest.permission.READ_PHONE_STATE, Manifest.permission.READ_PHONE_NUMBERS)
     private val permissionLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         if (hasPermissions()) {
             if (openSimChooser) chooseSims() else if (settings.active || settings.policyPending) SyncWorker.schedule(this)
@@ -80,13 +80,13 @@ class MainActivity : AppCompatActivity() {
         if (hasPermissions()) {
             if (settings.selectedAccounts.isEmpty()) chooseSims()
             else { SyncWorker.schedule(this); settings.status("Sync requested. Only selected work SIMs will be shared.") }
-        } else if (settings.prefs.getBoolean("asked_permissions", false) && permissions.any { !shouldShowRequestPermissionRationale(it) && ContextCompat.checkSelfPermission(this,it)!=PackageManager.PERMISSION_GRANTED }) {
+        } else if (settings.prefs.getBoolean("asked_permissions_v031", false) && permissions.any { !shouldShowRequestPermissionRationale(it) && ContextCompat.checkSelfPermission(this,it)!=PackageManager.PERMISSION_GRANTED }) {
             AlertDialog.Builder(this).setTitle("Grant call permissions")
                 .setMessage("Enable Call logs and Phone access in app settings. On some private APK installers, restricted call-log access may require administrator/installer support.")
                 .setPositiveButton("Open Settings") { _, _ -> startActivity(Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) }
                 .setNegativeButton("Cancel", null).show()
         } else {
-            settings.prefs.edit().putBoolean("asked_permissions", true).apply()
+            settings.prefs.edit().putBoolean("asked_permissions_v031", true).apply()
             permissionLauncher.launch(permissions)
         }
     }

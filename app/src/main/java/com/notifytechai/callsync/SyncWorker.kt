@@ -37,7 +37,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             val s = Settings(applicationContext)
             s.upgradePrivacy(applicationContext)
             if (!s.enrolled || (!s.active && !s.policyPending)) return@withLock Result.success()
-            if (ContextCompat.checkSelfPermission(applicationContext, Manifest.permission.READ_CALL_LOG) != PackageManager.PERMISSION_GRANTED) {
+            if (arrayOf(Manifest.permission.READ_CALL_LOG, Manifest.permission.READ_PHONE_STATE, Manifest.permission.READ_PHONE_NUMBERS).any { ContextCompat.checkSelfPermission(applicationContext, it) != PackageManager.PERMISSION_GRANTED }) {
                 s.status("Call log permission is missing. Open the app to grant it.")
                 return@withLock Result.failure()
             }
