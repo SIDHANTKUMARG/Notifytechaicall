@@ -1,0 +1,108 @@
+{
+  "employee_name": "Test Agent",
+  "server_time": "2026-12-03T20:03:57.351Z",
+  "summary": {
+    "total_calls": 3,
+    "unique_numbers": 1,
+    "incoming": 1,
+    "outgoing": 2,
+    "missed": 0,
+    "connected": 2,
+    "unanswered_outgoing": 1,
+    "other": 0,
+    "talk_seconds": 180,
+    "average_talk_seconds": 90.0,
+    "connection_rate": 66.7
+  },
+  "daily": [
+    {
+      "employee_id": 1,
+      "name": "Test Agent",
+      "team": "Sales",
+      "date": "2026-11-10",
+      "day_off": false,
+      "target_assigned": false,
+      "actual": {
+        "employee_id": 1,
+        "date": "2026-11-10",
+        "total_calls": 3,
+        "unique_numbers": 1,
+        "incoming": 1,
+        "outgoing": 2,
+        "missed": 0,
+        "connected": 2,
+        "unanswered_outgoing": 1,
+        "other": 0,
+        "talk_seconds": 180,
+        "average_talk_seconds": 90.0,
+        "connection_rate": 66.7
+      },
+      "progress": {
+        "outgoing": {
+          "target": null,
+          "actual": 2,
+          "remaining": null,
+          "percent": null
+        },
+        "unique_numbers": {
+          "target": null,
+          "actual": 1,
+          "remaining": null,
+          "percent": null
+        },
+        "talk_seconds": {
+          "target": null,
+          "actual": 180,
+          "remaining": null,
+          "percent": null
+        }
+      }
+    },
+    {
+      "employee_id": 1,
+      "name": "Test Agent",
+      "team": "Sales",
+      "date": "2026-11-11",
+      "day_off": false,
+      "target_assigned": false,
+      "actual": {
+        "total_calls": 0,
+        "unique_numbers": 0,
+        "incoming": 0,
+        "outgoing": 0,
+        "missed": 0,
+        "connected": 0,
+        "unanswered_outgoing": 0,
+        "other": 0,
+        "talk_seconds": 0,
+        "average_talk_seconds": 0,
+        "connection_rate": 0
+      },
+      "progress": {
+        "outgoing": {
+          "target": null,
+          "actual": 0,
+          "remaining": null,
+          "percent": null
+        },
+        "unique_numbers": {
+          "target": null,
+          "actual": 0,
+          "remaining": null,
+          "percent": null
+        },
+        "talk_seconds": {
+          "target": null,
+          "actual": 0,
+          "remaining": null,
+          "percent": null
+        }
+      }
+    }
+  ],
+  "start": "2026-11-10",
+  "end": "2026-11-11",
+  "timezone": "Asia/Kolkata",
+  "last_sync": "2026-12-03T20:03:57.347Z",
+  "history_notice": "Daily unique numbers use all shared call types. Zero means no goal for that metric; day off is not a missed target. Historical pre-0.3 calls are retained and may include all SIMs."
+}

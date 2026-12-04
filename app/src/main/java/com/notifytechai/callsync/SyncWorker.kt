@@ -37,12 +37,15 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             val s = Settings(applicationContext)
             s.upgradePrivacy(applicationContext)
             if (!s.enrolled || (!s.active && !s.policyPending)) return@withLock Result.success()
-            if (arrayOf(Manifest.permission.READ_CALL_LOG, Manifest.permission.READ_PHONE_STATE, Manifest.permission.READ_PHONE_NUMBERS).any { ContextCompat.checkSelfPermission(applicationContext, it) != PackageManager.PERMISSION_GRANTED }) {
-                s.status("Call log permission is missing. Open the app to grant it.")
-                return@withLock Result.failure()
-            }
             try {
                 val token = s.token
+                // A pending pause must reach the server even if the user revoked phone permissions.
+                if (s.prefs.getBoolean("active", false) && !AppPermissions.granted(applicationContext)) {
+                    Sharing.configure(applicationContext, s, s.selectedAccounts, s.prefs.getString("sim_fingerprint", "")!!, false)
+                    Sharing.applyPending(applicationContext, s)
+                    s.status("Sharing paused because Call Log / Phone permissions are missing. Grant access and explicitly resume sharing.")
+                    return@withLock Result.failure()
+                }
                 Sharing.applyPending(applicationContext, s)
                 if (!s.active) { s.status("Sharing paused. No new calls collected."); return@withLock Result.success() }
                 if (!SimAccounts.verified(applicationContext, s)) {

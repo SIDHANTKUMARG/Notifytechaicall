@@ -1,15 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.NotifyTechAI" parent="Theme.MaterialComponents.DayNight.NoActionBar">
-        <item name="colorPrimary">#1A1A2E</item>
-        <item name="colorPrimaryVariant">#0077B6</item>
+        <item name="colorPrimary">#174C3B</item>
+        <item name="colorPrimaryVariant">#174C3B</item>
         <item name="colorOnPrimary">#FFFFFF</item>
-        <item name="colorSecondary">#0077B6</item>
+        <item name="colorSecondary">#547447</item>
         <item name="colorOnSecondary">#FFFFFF</item>
-        <item name="android:statusBarColor">@color/colorPrimary</item>
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:windowActionModeOverlay">true</item>
     </style>
-
-    <color name="colorPrimary">#1A1A2E</color>
-    <color name="colorPrimaryVariant">#0077B6</color>
-    <color name="colorOnPrimary">#FFFFFF</color>
 </resources>

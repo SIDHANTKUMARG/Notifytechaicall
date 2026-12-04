@@ -43,12 +43,13 @@ class Settings(context: Context) {
         }.generateKey()
     }
     fun save(url: String, token: String, employee: String, since: Long) {
+        ReportRepository.clear(this)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, key()) }
         val bytes = cipher.doFinal(token.toByteArray(Charsets.UTF_8))
         val encrypted = Base64.encodeToString(cipher.iv, Base64.NO_WRAP) + ":" + Base64.encodeToString(bytes, Base64.NO_WRAP)
         prefs.edit().putString("url", url).putString("token", encrypted).putString("employee", employee)
             .putLong("since", since).putLong("scan", since).putBoolean("active", false).putBoolean("privacy_v3", true)
-            .putString("selected_accounts", "[]").putBoolean("policy_pending", false).putLong("pending_uploads", 0).remove("performance").commit()
+            .putString("selected_accounts", "[]").putBoolean("report_access_denied", false).putBoolean("policy_pending", false).putLong("pending_uploads", 0).remove("performance").commit()
     }
     fun status(message: String) { prefs.edit().putString("status", message).apply() }
 }
