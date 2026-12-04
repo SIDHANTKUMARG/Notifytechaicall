@@ -10,7 +10,9 @@ import org.json.JSONObject
 import java.time.Instant
 
 /** Durable, app-private outbox; never mark sent before the server acknowledges the entire batch. */
-class CallQueue(context: Context) : SQLiteOpenHelper(context, "call_outbox.db", null, 1) {
+class CallQueue(context: Context) : SQLiteOpenHelper(context, "call_outbox.db", null, 1), java.io.Closeable {
+    // SQLiteOpenHelper only implements AutoCloseable on newer Android releases.
+    // An explicit Closeable contract keeps Kotlin use{} safe on Android 8/9 too.
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE outbox (id TEXT PRIMARY KEY, payload TEXT NOT NULL, sent INTEGER NOT NULL DEFAULT 0, date INTEGER NOT NULL)")
     }

@@ -13,7 +13,46 @@ jobs:
           python-version: '3.13'
       - run: pip install -r server/requirements.txt
       - run: python -m pytest server/tests -q
+  android-runtime:
+    name: Android emulator API ${{ matrix.api-level }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        api-level: [26, 35]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: temurin
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: chmod +x gradlew
+      - name: Enable KVM for hosted emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api-level }}
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: ./gradlew :app:connectedDebugAndroidTest --no-daemon --max-workers=2
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator-results-api-${{ matrix.api-level }}
+          path: |
+            app/build/reports/androidTests/
+            app/build/outputs/androidTest-results/
   android:
+    # Do not publish a downloadable candidate until backend and emulator smoke gates pass.
+    needs: [backend, android-runtime]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -26,13 +65,23 @@ jobs:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
       - uses: gradle/actions/setup-gradle@v4
       - run: chmod +x gradlew
-      - run: ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug --no-daemon
+      - name: Framework regression matrix, build and lint
+        run: |
+          for sdk in 26 28 30 35; do
+            ./gradlew :app:testDebugUnitTest -Dcallsync.testSdks=$sdk --no-daemon --max-workers=2
+            mkdir -p qa-results/api$sdk
+            cp app/build/test-results/testDebugUnitTest/TEST-*.xml qa-results/api$sdk/
+          done
+          ./gradlew :app:assembleDebug :app:assembleRelease :app:lintDebug --no-daemon --max-workers=2
       - uses: actions/upload-artifact@v4
         with:
-          name: NotifyTechAI-CallSync-test-apk
+          name: CallSync-0.4.2-QA-candidate-NOT-employee-rollout
           path: app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: android-lint
-          path: app/build/reports/lint-results-debug.*
+          name: android-test-and-lint-evidence
+          path: |
+            qa-results/
+            app/build/reports/lint-results-debug.*
+            app/build/reports/tests/

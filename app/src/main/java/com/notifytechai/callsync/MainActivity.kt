@@ -158,7 +158,6 @@ class MainActivity : AppCompatActivity() {
         root = ui.vertical().apply { setBackgroundColor(ui.canvas) }
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.statusBarColor = Color.TRANSPARENT; window.navigationBarColor = ui.card
-        WindowCompat.getInsetsController(window, root).apply { isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !dark }
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom); insets
@@ -172,7 +171,10 @@ class MainActivity : AppCompatActivity() {
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         nav = ui.row().apply { setBackgroundColor(ui.card); setPadding(ui.dp(6), ui.dp(8), ui.dp(6), ui.dp(8)) }
         root.addView(nav, LinearLayout.LayoutParams(-1, -2))
-        setContentView(root); ViewCompat.requestApplyInsets(root)
+        setContentView(root)
+        // Android 11+ obtains the controller from DecorView. Install content before requesting it.
+        WindowCompat.getInsetsController(window, root).apply { isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !dark }
+        ViewCompat.requestApplyInsets(root)
     }
     private fun render(preserveScroll: Boolean = false) {
         val y = if (preserveScroll) scroll.scrollY else 0
