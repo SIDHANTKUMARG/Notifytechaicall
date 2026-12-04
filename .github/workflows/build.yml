@@ -13,6 +13,22 @@ jobs:
           python-version: '3.13'
       - run: pip install -r server/requirements.txt
       - run: python -m pytest server/tests -q
+  browser:
+    name: Attendance browser integration
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install -r server/requirements-qa.txt
+      - run: python -m playwright install --with-deps chromium
+      - run: python -m server.tests.browser_attendance
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: attendance-browser-evidence
+          path: qa-results/attendance-browser/
   android-runtime:
     name: Android emulator API ${{ matrix.api-level }}
     runs-on: ubuntu-latest
@@ -52,7 +68,7 @@ jobs:
             app/build/outputs/androidTest-results/
   android:
     # Do not publish a downloadable candidate until backend and emulator smoke gates pass.
-    needs: [backend, android-runtime]
+    needs: [backend, browser, android-runtime]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -75,7 +91,7 @@ jobs:
           ./gradlew :app:assembleDebug :app:assembleRelease :app:lintDebug --no-daemon --max-workers=2
       - uses: actions/upload-artifact@v4
         with:
-          name: CallSync-0.4.2-QA-candidate-NOT-employee-rollout
+          name: CallSync-0.5.0-attendance-QA-NOT-employee-rollout
           path: app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
         if: always()

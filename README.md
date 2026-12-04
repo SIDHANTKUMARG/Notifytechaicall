@@ -1,10 +1,20 @@
-# NotifyTechAI CallSync 0.3.0
+# NotifyTechAI CallSync 0.5.0 — attendance QA candidate
 
 A company-owned **Android SIM-call analytics pilot** with a private employee APK, authenticated backend, company admin dashboard, and Excel reports.
 
 **Status:** implemented and build-tested pilot, not a production-certified service. Single-company deployment; not a multi-tenant SaaS. Real-phone capture and OEM reliability have not been validated in this workspace.
 
 ![Dashboard using synthetic sample data](docs/screenshots/dashboard.png)
+
+## New in 0.5.0 — configurable attendance (QA candidate)
+
+See [attendance setup, verification and safe upgrade guide](docs/ATTENDANCE_0_5.md). **This version requires the backend update as well as Android. General employee rollout remains on hold pending new CI/emulator and real-phone attendance acceptance.**
+
+- Admin company/employee shifts, grace, weekly offs, work mode, effective dates and holidays/leave.
+- Native Attendance screen from Home/Settings: explicit server-confirmed check-in/out, history and correction requests; independent of call sharing/permissions.
+- Overnight shift-start dates, duplicate-command protection, one open record per employee and audited admin approvals/status corrections.
+- Attendance-specific Excel export. Call counts never automatically mark an employee absent.
+- No GPS/selfie, payroll, break tracking, multiple daily shifts or automatic offline punches.
 
 ## New in 0.3.0 — SIM privacy + employee targets
 

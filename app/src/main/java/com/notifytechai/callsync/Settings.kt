@@ -44,6 +44,7 @@ class Settings(context: Context) {
     }
     fun save(url: String, token: String, employee: String, since: Long) {
         ReportRepository.clear(this)
+        AttendanceClient.clear(this)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, key()) }
         val bytes = cipher.doFinal(token.toByteArray(Charsets.UTF_8))
         val encrypted = Base64.encodeToString(cipher.iv, Base64.NO_WRAP) + ":" + Base64.encodeToString(bytes, Base64.NO_WRAP)

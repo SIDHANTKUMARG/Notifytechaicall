@@ -35,6 +35,17 @@ class DeviceSmokeTest {
             scenario.onActivity { a -> assertFalse(Settings(a).enrolled); assertFalse(Settings(a).active) }
         }
     }
+    @Test fun freshAttendanceScreenIsSafeWithoutEnrollment() {
+        ActivityScenario.launch(AttendanceActivity::class.java).use { scenario ->
+            scenario.onActivity { a ->
+                assertTrue(views(a.window.decorView).filterIsInstance<TextView>().any { it.text.toString() == "Your attendance" })
+                assertTrue(views(a.window.decorView).filterIsInstance<TextView>().any { it.text.contains("Connect your company account") })
+                assertFalse(Settings(a).active)
+            }
+            scenario.recreate()
+            scenario.onActivity { a -> assertFalse(Settings(a).enrolled) }
+        }
+    }
     @Test fun databaseCleanupAndActionMeasurement() {
         val app = ApplicationProvider.getApplicationContext<Context>()
         CallQueue(app).use { it.clear(); assertEquals(0L, it.count()) }

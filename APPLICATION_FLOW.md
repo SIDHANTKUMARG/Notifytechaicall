@@ -1385,3 +1385,7 @@ For issues, feature requests, or contributions:
 - ✅ Production-ready (MVP for sales teams)
 
 **This is a complete end-to-end solution for automated sales call tracking! 🎯**
+
+
+## Attendance (0.5.0 QA)
+Admin configures effective-dated company/employee policy → employee Home/Settings opens Attendance → explicit server-acknowledged check-in/out → admin daily/monthly report and separate attendance Excel. Corrections require reason and admin approval; status changes keep history. No policy means no attendance collection. Calls/SIM sharing and attendance are independent. See `docs/ATTENDANCE_0_5.md` for rules and remaining acceptance gates.

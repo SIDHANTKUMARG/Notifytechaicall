@@ -1,0 +1,146 @@
+{
+  "today": "2026-12-03",
+  "shift_date": "2026-12-03",
+  "current": {
+    "date": "2026-12-03",
+    "status": "not_checked_in",
+    "day_kind": "working",
+    "check_in": null,
+    "check_out": null,
+    "late_minutes": 0,
+    "duration_seconds": null,
+    "checkout_missing": false,
+    "policy": {
+      "name": "Day shift",
+      "start_time": "10:00",
+      "end_time": "19:00",
+      "grace_minutes": 15,
+      "weekly_off": [
+        6
+      ],
+      "work_mode": "office",
+      "policy_id": 1,
+      "effective_from": "2026-12-03"
+    },
+    "revision": 0,
+    "source": null,
+    "pending_correction": null
+  },
+  "can_check_in": true,
+  "can_check_out": false,
+  "server_time": "2026-12-03T04:30:00.000Z",
+  "timezone": "Asia/Kolkata",
+  "notice": "Server-confirmed timestamps only. No GPS/selfie or physical-presence proof. Duration is elapsed check-in/out time, not verified productive hours. Check-in window: 2 hours before shift to shift end; checkout limited to 48 hours.",
+  "rows": [
+    {
+      "date": "2026-11-27",
+      "status": "not_configured",
+      "day_kind": "not_configured",
+      "check_in": null,
+      "check_out": null,
+      "late_minutes": 0,
+      "duration_seconds": null,
+      "checkout_missing": false,
+      "policy": null,
+      "revision": 0,
+      "source": null,
+      "pending_correction": null
+    },
+    {
+      "date": "2026-11-28",
+      "status": "not_configured",
+      "day_kind": "not_configured",
+      "check_in": null,
+      "check_out": null,
+      "late_minutes": 0,
+      "duration_seconds": null,
+      "checkout_missing": false,
+      "policy": null,
+      "revision": 0,
+      "source": null,
+      "pending_correction": null
+    },
+    {
+      "date": "2026-11-29",
+      "status": "not_configured",
+      "day_kind": "not_configured",
+      "check_in": null,
+      "check_out": null,
+      "late_minutes": 0,
+      "duration_seconds": null,
+      "checkout_missing": false,
+      "policy": null,
+      "revision": 0,
+      "source": null,
+      "pending_correction": null
+    },
+    {
+      "date": "2026-11-30",
+      "status": "not_configured",
+      "day_kind": "not_configured",
+      "check_in": null,
+      "check_out": null,
+      "late_minutes": 0,
+      "duration_seconds": null,
+      "checkout_missing": false,
+      "policy": null,
+      "revision": 0,
+      "source": null,
+      "pending_correction": null
+    },
+    {
+      "date": "2026-12-01",
+      "status": "not_configured",
+      "day_kind": "not_configured",
+      "check_in": null,
+      "check_out": null,
+      "late_minutes": 0,
+      "duration_seconds": null,
+      "checkout_missing": false,
+      "policy": null,
+      "revision": 0,
+      "source": null,
+      "pending_correction": null
+    },
+    {
+      "date": "2026-12-02",
+      "status": "not_configured",
+      "day_kind": "not_configured",
+      "check_in": null,
+      "check_out": null,
+      "late_minutes": 0,
+      "duration_seconds": null,
+      "checkout_missing": false,
+      "policy": null,
+      "revision": 0,
+      "source": null,
+      "pending_correction": null
+    },
+    {
+      "date": "2026-12-03",
+      "status": "not_checked_in",
+      "day_kind": "working",
+      "check_in": null,
+      "check_out": null,
+      "late_minutes": 0,
+      "duration_seconds": null,
+      "checkout_missing": false,
+      "policy": {
+        "name": "Day shift",
+        "start_time": "10:00",
+        "end_time": "19:00",
+        "grace_minutes": 15,
+        "weekly_off": [
+          6
+        ],
+        "work_mode": "office",
+        "policy_id": 1,
+        "effective_from": "2026-12-03"
+      },
+      "revision": 0,
+      "source": null,
+      "pending_correction": null
+    }
+  ],
+  "requests": []
+}

@@ -73,3 +73,6 @@ def init_db():
             PRIMARY KEY(employee_id,date)
         );
         ''')
+        # Additive attendance migration; no employee/device/call data is replaced.
+        from .attendance import init_schema
+        init_schema(db)

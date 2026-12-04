@@ -255,6 +255,7 @@ class MainActivity : AppCompatActivity() {
         ui.add(body, ui.text("${if (hour < 12) "Good morning" else if (hour < 17) "Good afternoon" else "Good evening"}, $first.", 28f, true), 8)
         ui.paragraph(body, "Here's how your workday is shaping up.", 13f, 18)
         statusCard()
+        ui.add(body, ui.button("Attendance · Check In / Check Out", false, "calendar") { startActivity(Intent(this, AttendanceActivity::class.java)) }, 16)
         if (settings.selectedAccounts.isEmpty()) {
             ui.note(body, "Choose and verify your work-SIM accounts before sharing. Unselected/unknown accounts must be excluded.")
             ui.add(body, ui.button("Finish work-SIM setup", false, "sim") { navigate("privacy") }, 16)
@@ -492,6 +493,7 @@ class MainActivity : AppCompatActivity() {
         ui.paragraph(profile, "Company-enrolled employee · NotifyTechAI CallSync", 12f, 0)
         ui.add(body, ui.label("Work & privacy"), 10)
         val work = ui.card(body, 14, 22)
+        ui.item(work, "Attendance & corrections", "Your shift, check-in/out and attendance history", "calendar") { startActivity(Intent(this, AttendanceActivity::class.java)) }
         ui.item(work, "Work SIM selection", "${settings.selectedAccounts.size} selected account(s)", "sim") { navigate("privacy") }
         ui.item(work, if (settings.prefs.getBoolean("active", false)) "Pause call sharing" else "Resume call sharing", if (settings.policyPending) "Awaiting server acknowledgment" else if (settings.active) "Enabled for selected accounts" else "Paused / setup required", "pause") { toggleSharing() }
         ui.item(work, "Device permissions", if (AppPermissions.granted(this)) "Call Log and Phone access granted" else "Access required for verified SIM sharing", "shield") { showPermissions() }

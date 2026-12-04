@@ -73,7 +73,7 @@ async def lifespan(app):
         seed()
     yield
 
-app=FastAPI(title='NotifyTechAI CallSync API',version='0.3.0',lifespan=lifespan)
+app=FastAPI(title='NotifyTechAI CallSync API',version='0.5.0',lifespan=lifespan)
 
 @app.middleware('http')
 async def security(request: Request, call_next):
@@ -101,7 +101,7 @@ class Login(BaseModel):
 def config(): return dict(demo=DEMO,company='NotifyTechAI',timezone='Asia/Kolkata',demo_email='demo@notifytech.ai' if DEMO else None,demo_password='DemoPreview!2026' if DEMO else None)
 
 @app.get('/api/health')
-def health(): return {'status':'ok','version':'0.3.0'}
+def health(): return {'status':'ok','version':'0.5.0'}
 
 @app.post('/api/admin/login')
 def login(body: Login, request: Request, response: Response):
@@ -325,3 +325,6 @@ register(app,admin,device,audit,lambda: DEMO)
 def index(): return FileResponse(BASE/'static'/'index.html')
 
 app.mount('/static',StaticFiles(directory=BASE/'static'),name='static')
+
+from .attendance import register as register_attendance
+register_attendance(app, admin, device, audit, lambda: DEMO)
