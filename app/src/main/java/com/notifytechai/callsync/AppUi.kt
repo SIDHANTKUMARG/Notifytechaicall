@@ -34,7 +34,7 @@ class AppUi(val context: Context, val dark: Boolean) {
         orientation = LinearLayout.VERTICAL; setPadding(dp(padding), dp(padding), dp(padding), dp(padding))
     }
     fun row() = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-    fun add(parent: LinearLayout, child: View, bottom: Int = 0, width: Int = -1, height: Int = -2, weight: Float = 0f) {
+    fun add(parent: LinearLayout, child: View, bottom: Int = 0, width: Int = if (parent.orientation == LinearLayout.HORIZONTAL) -2 else -1, height: Int = -2, weight: Float = 0f) {
         parent.addView(child, LinearLayout.LayoutParams(if (width < 0) width else dp(width), if (height < 0) height else dp(height), weight).apply { bottomMargin = dp(bottom) })
     }
     fun space(parent: LinearLayout, height: Int) { add(parent, View(context), height = height) }
@@ -66,7 +66,7 @@ class AppUi(val context: Context, val dark: Boolean) {
             setOnClickListener { if (isEnabled) action() }
         }
         add(view, text(label, 13f, true, if (primary) Color.WHITE else ink), width = 0, weight = 1f)
-        if (icon != null) add(view, this.icon(icon, if (primary) Color.WHITE else muted))
+        if (icon != null) add(view, this.icon(icon, if (primary) Color.WHITE else muted), width = 20, height = 20)
         // Expose one actionable button rather than repeating decorative children to screen readers.
         for (i in 0 until view.childCount) view.getChildAt(i).importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         view.accessibilityDelegate = object : View.AccessibilityDelegate() {
