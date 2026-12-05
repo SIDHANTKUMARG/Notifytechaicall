@@ -51,3 +51,6 @@ __pycache__/
 .pytest_cache/
 # Local SDKs / build tools
 .tools/
+# Debug signing keystore (never commit)
+.signing/
+*.keystore

@@ -14,8 +14,20 @@
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
         </activity>
-        <receiver android:name=".CallReceiver" android:exported="false">
+        <!-- exported=true: ACTION_PHONE_STATE is a protected broadcast sent by the telephony
+             stack (a privileged non-system UID). exported=false silently drops it on modern
+             Android, which killed the call-end auto-sync trigger. Third parties cannot send
+             protected broadcasts, so exporting is safe. -->
+        <receiver android:name=".CallReceiver" android:exported="true">
             <intent-filter><action android:name="android.intent.action.PHONE_STATE"/></intent-filter>
+        </receiver>
+        <!-- Re-arms the periodic catch-up after reboot / app update so sync resumes without
+             the employee opening the app. RECEIVE_BOOT_COMPLETED is already declared. -->
+        <receiver android:name=".BootReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+            </intent-filter>
         </receiver>
     </application>
 </manifest>

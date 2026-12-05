@@ -198,7 +198,7 @@ class MainActivity : AppCompatActivity() {
                 setOnClickListener { navigate(name) }
             }
             ui.add(cell, ui.icon(icon, if (tab == name) ui.positive else ui.muted), 5, width = 20, height = 20)
-            ui.add(cell, ui.text(label, 11f, tab == name, if (tab == name) ui.positive else ui.muted).apply { gravity = Gravity.CENTER })
+            ui.add(cell, ui.text(label, 11.5f, tab == name, if (tab == name) ui.positive else ui.muted).apply { gravity = Gravity.CENTER })
             nav.addView(cell, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(2); marginEnd = ui.dp(2) })
         }
     }
@@ -215,7 +215,7 @@ class MainActivity : AppCompatActivity() {
         val r = ui.row(); ui.add(r, ui.text(title, 27f, true), width = 0, weight = 1f)
         ui.add(r, ui.iconButton("info", "Privacy and reporting information") { info() }, width = 48, height = 48)
         ui.add(body, r, 10)
-        if (subtitle != null) ui.paragraph(body, subtitle, 13f, 19)
+        if (subtitle != null) ui.paragraph(body, subtitle, 14f, 19)
     }
     private fun refreshStatus() {
         if (!::settings.isInitialized || !::ui.isInitialized) return
@@ -235,7 +235,7 @@ class MainActivity : AppCompatActivity() {
     }
     private fun statusCard(parent: LinearLayout = body) {
         val c = ui.card(parent, 13, 16)
-        statusView = ui.text("Checking sharing status…", 12f, false, ui.muted)
+        statusView = ui.text("Checking sharing status…", 13f, false, ui.muted)
         ui.add(c, statusView!!)
         c.contentDescription = "Device sharing and last successful upload status"
         c.setOnClickListener { showSyncDetails() }; c.isFocusable = true
@@ -253,7 +253,7 @@ class MainActivity : AppCompatActivity() {
         val first = settings.employee.trim().substringBefore(' ').ifEmpty { "there" }
         val hour = java.time.ZonedDateTime.now(ZoneId.of("Asia/Kolkata")).hour
         ui.add(body, ui.text("${if (hour < 12) "Good morning" else if (hour < 17) "Good afternoon" else "Good evening"}, $first.", 28f, true), 8)
-        ui.paragraph(body, "Here's how your workday is shaping up.", 13f, 18)
+        ui.paragraph(body, "Here's how your workday is shaping up.", 14f, 18)
         statusCard()
         ui.add(body, ui.button("Attendance · Check In / Check Out", false, "calendar") { startActivity(Intent(this, AttendanceActivity::class.java)) }, 16)
         if (settings.selectedAccounts.isEmpty()) {

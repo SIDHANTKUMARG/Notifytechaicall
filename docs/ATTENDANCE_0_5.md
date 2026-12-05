@@ -2,7 +2,7 @@
 
 ## Status — implemented locally, HOLD general employee rollout
 
-Android app **0.5.0 / versionCode 8**, backend **0.5.0**. This is a coordinated backend + dashboard + Android update, not an Android-only overlay. Existing call ingestion still uses the compatible selected-SIM protocol `0.3.0` intentionally.
+Android app **0.5.0 / versionCode 9**, backend **0.5.0**. This is a coordinated backend + dashboard + Android update, not an Android-only overlay. Existing call ingestion still uses the compatible selected-SIM protocol `0.3.0` intentionally.
 
 Attendance is implemented and locally tested as described below. The updated 0.5.0 GitHub emulator workflow has **not** been run by this assistant, and no real-phone attendance acceptance or production signing has been performed. The previously green 0.4.2 CI does not certify this new version.
 

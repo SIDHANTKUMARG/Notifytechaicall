@@ -31,6 +31,12 @@ function setPeriod(n){const end=localDate(),a=new Date(end+'T12:00:00Z');a.setUT
 $$('[data-period]').forEach(b=>b.onclick=()=>{setPeriod(b.dataset.period);page=1;refresh()});
 ['#start-date','#end-date'].forEach(s=>$(s).onchange=()=>{$$('[data-period]').forEach(x=>x.classList.remove('selected'));page=1;refresh()});
 $('#employee-filter').onchange=()=>{page=1;refresh()};$('#refresh').onclick=refresh;
+// Auto-refresh so new calls/attendance appear without anyone clicking Refresh.
+// Skipped while the tab is hidden, the login screen is up, a modal dialog is open,
+// or a form field is focused (never yank the page out from under an active edit).
+function autoRefresh(){if(document.hidden||$('#app').hidden||document.querySelector('dialog[open]'))return;const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;refresh()}
+setInterval(autoRefresh,30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoRefresh()});
 function params(includeCalls=false){const p=new URLSearchParams({start:$('#start-date').value,end:$('#end-date').value});if($('#employee-filter').value)p.set('employee_id',$('#employee-filter').value);if(includeCalls){if($('#type-filter').value)p.set('call_type',$('#type-filter').value);if($('#call-search').value.trim())p.set('search',$('#call-search').value.trim())}return p}
 const viewInfo={overview:['THE BIG PICTURE','Every call. A clearer picture.','See how your team connects, one conversation at a time.','Overview'],calls:['EVERY CONNECTION COUNTS','The details behind the dial.','A searchable record of your team’s SIM call activity.','Call activity'],employees:['YOUR PEOPLE','Great teams start here.','Bring employees into your workspace, securely and transparently.','Employees'],reports:['TAKE THE INSIGHTS WITH YOU','Less reporting. More perspective.','Day-wise, employee-wise, and every call in between.','Reports & exports'],devices:['TRANSPARENT BY DESIGN','Connected with consent.','Know which devices are connected and manage their access.','Devices & consent'],settings:['MAKE IT YOURS','Your company workspace.','The essentials behind your call intelligence setup.','Workspace settings']};
 viewInfo.targets=['EXPECTATIONS, MADE VISIBLE','A goal for every workday.','Assign fair daily goals. See the same server-synced actuals your employees see.','Targets & progress'];

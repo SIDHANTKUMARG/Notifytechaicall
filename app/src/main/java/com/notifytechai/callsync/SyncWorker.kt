@@ -89,8 +89,12 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
                     s.status("Access revoked. Disconnect this device and request a new code.")
                     Result.failure()
                 } else if (e.code in 400..499 && e.code != 429) {
-                    s.status("Upload needs attention (${e.code}). Check phone time and contact your administrator. Queued data retained.")
-                    Result.failure()
+                    // Do NOT fail(): Result.failure() cancels the 15-minute periodic catch-up
+                    // permanently, so a one-off 4xx (policy mismatch, clock skew) would silently
+                    // stop auto-sync until the employee opened the app again. Retry with backoff;
+                    // queued rows are durable and the server ack is idempotent.
+                    s.status("Upload needs attention (${e.code}). Will retry automatically; queued data retained. Contact your administrator if it persists.")
+                    Result.retry()
                 } else {
                     s.status("Server unavailable. Calls stay queued for automatic retry.")
                     Result.retry()

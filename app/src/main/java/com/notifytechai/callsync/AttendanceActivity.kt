@@ -74,13 +74,16 @@ class AttendanceActivity : AppCompatActivity() {
         outState.putString("start", start.toString()); outState.putString("end", end.toString())
         super.onSaveInstanceState(outState)
     }
-    private fun line(parent: LinearLayout, title: String, value: String) { ui.paragraph(parent, "$title\n$value", 13f, 12, ui.ink) }
     private fun label(raw: String) = raw.replace('_', ' ').replaceFirstChar { it.uppercase() }
     private fun time(raw: String?): String = if (raw.isNullOrBlank()) "—" else ReportRepository.timeLabel(raw)
     private fun value(j: JSONObject, key: String): String? = if (j.isNull(key)) null else j.getString(key)
     private fun render() {
         val y = scroll.scrollY; body.removeAllViews()
-        ui.add(body, ui.button("Back to workspace", false, "back") { if (!busy) finish() }, 20)
+        val top = ui.row()
+        ui.add(top, ui.iconButton("back", "Back to workspace") { if (!busy) finish() })
+        ui.add(top, ui.text("NotifyTechAI", 15f, true).apply { setPadding(ui.dp(10), 0, 0, 0) }, width = 0, weight = 1f)
+        ui.add(top, ui.label("EMPLOYEE"))
+        ui.add(body, top, 16)
         ui.heading(body, "Your attendance", "Check in intentionally. Your company controls shifts, grace time and weekly offs. Call counts do not determine attendance.")
         if (!settings.enrolled) { ui.note(body, "Connect your company account in the main app first.", true); return }
         receipt?.let { ui.note(body, it) }
@@ -89,19 +92,26 @@ class AttendanceActivity : AppCompatActivity() {
         val current = data?.getJSONObject("current")
         if (current != null) {
             val card = ui.card(body, 18, 16, ui.mint, false)
-            ui.add(card, ui.label("SHIFT DATE · ${data!!.getString("shift_date")}"), 10)
-            ui.add(card, ui.text(label(current.getString("status")), 25f, true), 12)
+            val head = ui.row()
+            ui.add(head, ui.label("SHIFT DATE · ${data!!.getString("shift_date")}"), width = 0, weight = 1f)
+            ui.statusChip(head, label(current.getString("status")), ui.statusTone(current.getString("status")))
+            ui.add(card, head, 10)
+            ui.add(card, ui.text(label(current.getString("status")), 25f, true, ui.statusColor(current.getString("status"))), 12)
             if (current.getBoolean("checkout_missing")) ui.note(card, "Check-out missing. Close an eligible open shift or request a correction.", true)
             val p = current.optJSONObject("policy")
             if (p == null) ui.paragraph(card, "Attendance is not configured for this date. Ask your administrator to assign a shift.", 13f, 10)
             else {
-                line(card, p.getString("name"), "${p.getString("start_time")}–${p.getString("end_time")} IST · ${p.getString("work_mode")}")
-                ui.paragraph(card, "Late grace: ${p.getInt("grace_minutes")} minutes · Saved shift/date rules apply.", 12f)
+                ui.kv(card, "Assigned shift", p.getString("name"))
+                ui.kv(card, "Shift hours", "${p.getString("start_time")}–${p.getString("end_time")} IST")
+                ui.kv(card, "Work mode", p.getString("work_mode"))
+                ui.kv(card, "Late grace", "${p.getInt("grace_minutes")} minutes")
+                ui.paragraph(card, "Saved shift and date rules apply to this day.", 12f, 4, ui.muted)
             }
-            line(card, "Check in", time(value(current, "check_in")))
-            line(card, "Check out", time(value(current, "check_out")))
-            line(card, "Elapsed check-in/out time", if (current.isNull("duration_seconds")) "Available after checkout" else UiRules.duration(current.getDouble("duration_seconds")))
-            ui.paragraph(card, "Server snapshot: ${time(data!!.getString("server_time"))}", 11f, 0)
+            ui.divider(card, 6, 10)
+            ui.kv(card, "Check in", time(value(current, "check_in")))
+            ui.kv(card, "Check out", time(value(current, "check_out")))
+            ui.kv(card, "Elapsed", if (current.isNull("duration_seconds")) "Available after checkout" else UiRules.duration(current.getDouble("duration_seconds")))
+            ui.paragraph(card, "Server snapshot: ${time(data!!.getString("server_time"))}", 12f, 0, ui.muted)
             if (error == null && !busy && AttendanceClient.pending(settings, "punch") == null) {
                 val canIn = data!!.getBoolean("can_check_in"); val canOut = data!!.getBoolean("can_check_out")
                 val action = if (canOut) "out" else "in"
@@ -118,20 +128,29 @@ class AttendanceActivity : AppCompatActivity() {
         }
         val refresh = ui.button("Refresh server status", false, "refresh") { refresh() }; ui.enabled(refresh, !busy); ui.add(body, refresh, 18)
         ui.note(body, "No location, selfie or physical-presence verification. Duration is elapsed check-in/out time, not payroll or verified productive hours. Check-in opens 2 hours before shift and closes at shift end. No automatic offline punches.")
-        ui.add(body, ui.text("Your history & corrections", 20f, true), 12)
+        ui.sectionTitle(body, "Your history & corrections", "Attendance record")
         val presets = ui.row()
-        ui.pill(presets, "7 days", false) { if (!busy) { start = today().minusDays(6); end = today(); refresh() } }
-        ui.pill(presets, "30 days", false) { if (!busy) { start = today().minusDays(29); end = today(); refresh() } }
+        ui.pill(presets, "7 days", start == today().minusDays(6) && end == today()) { if (!busy) { start = today().minusDays(6); end = today(); refresh() } }
+        ui.pill(presets, "30 days", start == today().minusDays(29) && end == today()) { if (!busy) { start = today().minusDays(29); end = today(); refresh() } }
         ui.add(body, presets, 12)
-        ui.add(body, ui.button("From: $start", false, "calendar") { if (!busy) pick(true) }, 8)
-        ui.add(body, ui.button("Through: $end", false, "calendar") { if (!busy) pick(false) }, 14)
+        val dates = ui.row()
+        val fromButton = ui.button("From: $start", false, "calendar") { if (!busy) pick(true) }
+        val throughButton = ui.button("Through: $end", false, "calendar") { if (!busy) pick(false) }
+        dates.addView(fromButton, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = ui.dp(4) })
+        dates.addView(throughButton, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(4) })
+        ui.add(body, dates, 14)
         if (!UiRules.validRange(start, end)) ui.note(body, "End must follow start; maximum 366 inclusive days.", true)
         val rows = data?.optJSONArray("rows")
         if (rows != null) {
             for (i in (rows.length() - 1 downTo 0).take(shown)) {
-                val r = rows.getJSONObject(i); val c = ui.card(body)
-                ui.add(c, ui.text("${r.getString("date")} · ${label(r.getString("status"))}", 15f, true), 10)
-                ui.paragraph(c, "In: ${time(value(r, "check_in"))}\nOut: ${time(value(r, "check_out"))}", 12f)
+                val r = rows.getJSONObject(i); val c = ui.card(body, 16, 12)
+                val head = ui.row()
+                ui.add(head, ui.text(r.getString("date"), 15f, true), width = 0, weight = 1f)
+                ui.statusChip(head, label(r.getString("status")), ui.statusTone(r.getString("status")))
+                ui.add(c, head, 8)
+                ui.kv(c, "Check in", time(value(r, "check_in")), 4)
+                ui.kv(c, "Check out", time(value(r, "check_out")), if (r.isNull("pending_correction")) 10 else 6)
+                if (r.getInt("late_minutes") > 0) ui.statusChip(c, "${r.getInt("late_minutes")} min late", "warning", 6)
                 if (!r.isNull("pending_correction")) ui.note(c, "Correction awaiting admin approval.")
                 val day = LocalDate.parse(r.getString("date"))
                 if (day <= today() && day >= today().minusDays(366) && !r.isNull("policy") && r.isNull("pending_correction")) {
@@ -143,14 +162,14 @@ class AttendanceActivity : AppCompatActivity() {
         }
         val requests = data?.optJSONArray("requests")
         if (requests != null && requests.length() > 0) {
-            ui.add(body, ui.text("Correction decisions", 17f, true), 12)
+            ui.sectionTitle(body, "Correction decisions", "Your requests")
             for (i in 0 until requests.length()) {
                 val r = requests.getJSONObject(i); val c = ui.card(body)
                 ui.paragraph(c, "${r.getString("date")} · ${label(r.getString("status"))}\n${r.getString("reason")}", 12f, 8)
                 value(r, "decision_reason")?.let { ui.paragraph(c, "Admin: $it", 12f, 0) }
             }
         }
-        ui.paragraph(body, "Use admin correction for missing entries. Weekly off/leave and attendance do not change your separate call targets or SIM sharing.", 11f, 0)
+        ui.paragraph(body, "Use admin correction for missing entries. Weekly off/leave and attendance do not change your separate call targets or SIM sharing.", 12f, 0)
         scroll.post { scroll.scrollTo(0, y) }
     }
     private fun refresh() {

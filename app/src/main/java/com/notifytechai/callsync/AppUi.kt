@@ -26,6 +26,7 @@ class AppUi(val context: Context, val dark: Boolean) {
     val warning = color(if (dark) "#E0C797" else "#795C2F")
     val warningBg = color(if (dark) "#3C3525" else "#F8EEDB")
     val danger = color(if (dark) "#E6AD9D" else "#9F5746")
+    val dangerBg = color(if (dark) "#412B27" else "#F8E8E3")
     fun dp(n: Int) = (n * context.resources.displayMetrics.density).toInt()
     fun shape(fill: Int, radius: Int = 14, stroke: Int? = null) = GradientDrawable().apply {
         setColor(fill); cornerRadius = dp(radius).toFloat(); if (stroke != null) setStroke(dp(1), stroke)
@@ -43,11 +44,11 @@ class AppUi(val context: Context, val dark: Boolean) {
         typeface = Typeface.create("sans-serif", if (bold) Typeface.BOLD else Typeface.NORMAL)
         setLineSpacing(dp(3).toFloat(), 1f)
     }
-    fun label(value: String) = text(value.uppercase(), 11f, true, muted).apply { letterSpacing = .12f }
+    fun label(value: String) = text(value.uppercase(), 11.5f, true, muted).apply { letterSpacing = .12f }
     fun paragraph(parent: LinearLayout, value: String, size: Float = 13f, bottom: Int = 14, tint: Int = muted): TextView = text(value, size, false, tint).also { add(parent, it, bottom) }
     fun heading(parent: LinearLayout, title: String, subtitle: String? = null) {
         add(parent, text(title, 27f, true), 10)
-        if (subtitle != null) paragraph(parent, subtitle, 13f, 20)
+        if (subtitle != null) paragraph(parent, subtitle, 14f, 20)
     }
     fun card(parent: LinearLayout, padding: Int = 16, bottom: Int = 14, fill: Int = card, border: Boolean = true): LinearLayout = vertical(padding).also {
         it.background = shape(fill, 15, if (border) line else null); add(parent, it, bottom)
@@ -60,12 +61,12 @@ class AppUi(val context: Context, val dark: Boolean) {
     }
     fun button(label: String, primary: Boolean = true, icon: String? = null, action: () -> Unit): LinearLayout {
         val view = row().apply {
-            minimumHeight = dp(50); setPadding(dp(16), dp(12), dp(16), dp(12))
+            minimumHeight = dp(52); setPadding(dp(16), dp(13), dp(16), dp(13))
             background = RippleDrawable(ColorStateList.valueOf(if (primary) color("#406F52") else mint), shape(if (primary) green else card, 11, if (primary) null else line), null)
             isFocusable = true; contentDescription = label; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
             setOnClickListener { if (isEnabled) action() }
         }
-        add(view, text(label, 13f, true, if (primary) Color.WHITE else ink), width = 0, weight = 1f)
+        add(view, text(label, 14f, true, if (primary) Color.WHITE else ink), width = 0, weight = 1f)
         if (icon != null) add(view, this.icon(icon, if (primary) Color.WHITE else muted), width = 20, height = 20)
         // Expose one actionable button rather than repeating decorative children to screen readers.
         for (i in 0 until view.childCount) view.getChildAt(i).importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
@@ -77,17 +78,50 @@ class AppUi(val context: Context, val dark: Boolean) {
         return view
     }
     fun enabled(view: View, enabled: Boolean) { view.isEnabled = enabled; view.alpha = if (enabled) 1f else .45f }
+    /** Structured key/value row: muted label left, bold value right — enterprise detail lists. */
+    fun kv(parent: LinearLayout, key: String, value: String, bottom: Int = 11, valueTint: Int = ink): TextView {
+        val r = row().apply { gravity = Gravity.CENTER_VERTICAL }
+        add(r, text(key, 13f, false, muted))
+        val v = text(value, 14f, true, valueTint).apply { gravity = Gravity.END }
+        add(r, v, width = 0, weight = 1f)
+        add(parent, r, bottom)
+        return v
+    }
+    /** Small-caps eyebrow + bold section title. */
+    fun sectionTitle(parent: LinearLayout, title: String, eyebrow: String? = null, bottom: Int = 12) {
+        if (eyebrow != null) add(parent, label(eyebrow), 6)
+        add(parent, text(title, 19f, true), bottom)
+    }
+    fun statusTone(status: String): String = when (status) {
+        "present", "checked_in", "checked_out", "approved" -> "positive"
+        "late", "not_configured", "pending" -> "warning"
+        "absent", "rejected" -> "danger"
+        else -> "muted" // not_checked_in, weekly_off, leave, holiday, working…
+    }
+    fun statusColor(status: String): Int = when (statusTone(status)) {
+        "positive" -> positive; "warning" -> warning; "danger" -> danger; else -> ink
+    }
+    /** Rounded, color-coded status badge. */
+    fun statusChip(parent: LinearLayout, chipText: String, tone: String, bottom: Int = 0): TextView {
+        val fg = when (tone) { "positive" -> positive; "warning" -> warning; "danger" -> danger; else -> muted }
+        val bg = when (tone) { "warning" -> warningBg; "danger" -> dangerBg; else -> mint }
+        val chip = text(chipText, 12f, true, fg).apply {
+            gravity = Gravity.CENTER; setPadding(dp(10), dp(5), dp(10), dp(5)); background = shape(bg, 20)
+        }
+        add(parent, chip, bottom, width = -2)
+        return chip
+    }
     fun note(parent: LinearLayout, message: String, warn: Boolean = false, bottom: Int = 14): TextView {
         val holder = row().apply { gravity = Gravity.TOP; setPadding(dp(13), dp(13), dp(13), dp(13)); background = shape(if (warn) warningBg else mint, 11) }
         add(holder, icon(if (warn) "info" else "shield", if (warn) warning else positive), width = 20, height = 20)
-        add(holder, text(message, 12f, false, if (warn) warning else muted).apply { setPadding(dp(9), 0, 0, 0) }, width = 0, weight = 1f)
+        add(holder, text(message, 13f, false, if (warn) warning else muted).apply { setPadding(dp(9), 0, 0, 0) }, width = 0, weight = 1f)
         add(parent, holder, bottom)
         return holder.getChildAt(1) as TextView
     }
     fun field(parent: LinearLayout, title: String, hint: String, value: String = "", code: Boolean = false): EditText {
-        add(parent, text(title, 12f, true, muted), 8)
+        add(parent, text(title, 13f, true, muted), 8)
         val input = EditText(context).apply {
-            this.hint = hint; setText(value); textSize = 15f; setTextColor(ink); setHintTextColor(muted)
+            this.hint = hint; setText(value); textSize = 16f; setTextColor(ink); setHintTextColor(muted)
             background = shape(card, 11, line); setPadding(dp(13), dp(13), dp(13), dp(13)); minimumHeight = dp(52)
             isSingleLine = true; isSaveEnabled = false; importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
             inputType = if (code) android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD else android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI
@@ -102,7 +136,7 @@ class AppUi(val context: Context, val dark: Boolean) {
         val row = row().apply { setPadding(0, dp(13), 0, dp(13)); minimumHeight = dp(58) }
         add(row, icon(symbol), width = 24, height = 24)
         val content = vertical().apply { setPadding(dp(12), 0, dp(8), 0) }
-        add(content, text(name, 14f, true), 5); add(content, text(subtitle, 12f, false, muted))
+        add(content, text(name, 15f, true), 5); add(content, text(subtitle, 13f, false, muted))
         add(row, content, width = 0, weight = 1f)
         if (action != null) { add(row, text("›", 25f, false, muted)); row.isFocusable = true; row.setOnClickListener { action() }; row.background = RippleDrawable(ColorStateList.valueOf(mint), shape(card, 8), null) }
         add(parent, row)
@@ -112,8 +146,8 @@ class AppUi(val context: Context, val dark: Boolean) {
         for ((i, spec) in listOf(first, second).withIndex()) {
             val c = vertical(13).apply { background = shape(card, 13, line) }
             val top = row(); add(top, icon(if (i == 0) firstIcon else secondIcon, muted, 15), width = 15, height = 15)
-            add(top, text(spec.first, 11f, false, muted).apply { setPadding(dp(6), 0, 0, 0) }, width = 0, weight = 1f)
-            add(c, top, 12); add(c, text(spec.second, 24f, true), 5); add(c, text(spec.third, 11f, false, muted))
+            add(top, text(spec.first, 12f, false, muted).apply { setPadding(dp(6), 0, 0, 0) }, width = 0, weight = 1f)
+            add(c, top, 12); add(c, text(spec.second, 26f, true), 5); add(c, text(spec.third, 12f, false, muted))
             r.addView(c, LinearLayout.LayoutParams(0, -2, 1f).apply { if (i == 0) marginEnd = dp(5) else marginStart = dp(5) })
         }
         add(parent, r, 11)
